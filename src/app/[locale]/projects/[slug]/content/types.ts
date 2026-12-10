@@ -83,7 +83,7 @@ export interface CaseStudy {
   flow: { intro: string; steps: FlowStepData[] };
   sky: { intro: string; blocks: CaseStudySkyBlock[] };
   engineering: { intro: string; deepDives: DeepDiveData[]; smallerFixes: CaseStudyNote[] };
-  observability: { intro: string; screenshot: CaseStudyImage; covers: string[] };
+  observability: { intro: string; covers: string[] };
   security: { intro: string; measures: string[] };
   incidents: { intro: string; items: CaseStudyIncident[]; openQuestions: string[] };
   timeline: MilestoneData[];

@@ -7,7 +7,7 @@ const en = {
   viewAll: 'View All Repositories',
   descriptions: {
     'ceu-gg':
-      'Minecraft server hosting on self-hosted bare metal, with an orchestration engine built from scratch. Kubernetes on Proxmox across two Brazilian sites, a NestJS backend structured with DDD, and cold storage that lets an idle server hold no cluster capacity at all.',
+      'Minecraft server hosting on self-hosted bare metal, with an orchestration engine built from scratch. Kubernetes on Proxmox, a NestJS backend structured with DDD, Rust sidecars and a Rust router for port-less Java addresses, and cold storage that lets an idle server hold no cluster capacity at all.',
     'saga-library':
       'A TypeScript library for implementing the Saga pattern for managing distributed transactions, event streaming, and async workflows.',
     'ddd-with-nestjs':
@@ -29,7 +29,7 @@ const ptBR: ProjectsMessages = {
   viewAll: 'Ver Todos os Repositórios',
   descriptions: {
     'ceu-gg':
-      'Hospedagem de servidores de Minecraft em bare metal self-hosted, com um motor de orquestração feito do zero. Kubernetes sobre Proxmox em dois sites brasileiros, backend NestJS estruturado com DDD, e um cold storage que faz um servidor ocioso não ocupar nada do cluster.',
+      'Hospedagem de servidores de Minecraft em bare metal self-hosted, com um motor de orquestração feito do zero. Kubernetes sobre Proxmox, backend NestJS estruturado com DDD, sidecars em Rust e um roteador em Rust para endereço Java sem porta, e um cold storage que faz um servidor ocioso não ocupar nada do cluster.',
     'saga-library':
       'Biblioteca TypeScript que implementa o padrão Saga para gerenciar transações distribuídas, event streaming e fluxos assíncronos.',
     'ddd-with-nestjs':

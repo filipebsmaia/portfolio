@@ -16,8 +16,9 @@ export const ceuGgEn: CaseStudy = {
     title: 'ceu.gg - Minecraft hosting infrastructure',
     description:
       'How ceu.gg runs multi-tenant Minecraft servers on self-hosted bare metal: a custom Kubernetes provisioning engine, ' +
-      'atomically-written cold storage, a scheduler that will not oversell reserved capacity, and Sky, an assistant that ' +
-      "calls tools under the user's own permissions and investigates broken servers with no write tools.",
+      'atomically-written cold storage, a scheduler that will not oversell reserved capacity, a Rust router that gives Java ' +
+      "servers a port-less address and the player's real IP, Rust sidecars that cut per-pod memory, and Sky, an assistant " +
+      "that calls tools under the user's own permissions and investigates broken servers with no write tools.",
     keywords: f.seoKeywords,
   },
 
@@ -38,17 +39,17 @@ export const ceuGgEn: CaseStudy = {
   summary: [
     'ceu.gg gives people a Minecraft server for their friends without asking them to understand any of it. Pick a version, ' +
       'press a button, share an address. The free tier stays free, and paid plans exist for anyone who outgrows it.',
-    'The panel, the API, the provisioning engine and the container images are all built here. There is no off-the-shelf ' +
-      'control panel underneath. Servers run in Kubernetes on self-hosted bare metal, across two Brazilian sites, behind ' +
-      'routing I configure. I write the code; a partner works alongside on brainstorming, testing and support. Two things ' +
-      'set the shape of everything else: hardware is priced in dollars while the revenue arrives in reais, and there are ' +
-      'only so many hours two people have. So simplicity here is a requirement.',
+    'The panel, the API, the provisioning engine, the container images and the Rust sidecars are all built here. There ' +
+      'is no off-the-shelf control panel underneath. Servers run in Kubernetes on self-hosted bare metal in Brazil, ' +
+      'behind routing I configure. I write the code; a partner works alongside on brainstorming, testing and support.',
   ],
 
   highlights: [
     'Everything from the routing table to the panel is first-party',
     'Creating a server allocates nothing but a database row',
     'Reserved capacity holds because the scheduler refuses to place anything else on it',
+    'Java players connect with no port, and every Java server sees the real player IP',
+    'Sidecars rewritten in Rust: the watchdog went from ~90 MiB idle to ~1 MiB',
     'The diagnostic agent reads player-authored text and holds no write tools',
     'The chat acts on your account with your permissions, never with any of its own',
   ],
@@ -57,7 +58,11 @@ export const ceuGgEn: CaseStudy = {
 
   stats: [
     { ...s.accounts, label: 'accounts', detail: `who between them created ${s.figures.communities} communities` },
-    { ...s.servers, label: 'servers created', detail: `${s.figures.peakServers} running at once, daily peak averaged` },
+    {
+      ...s.servers,
+      label: 'servers created',
+      detail: `${s.figures.bedrockServers} of them Bedrock, with peaks above ${s.figures.peakServers} running at once`,
+    },
     {
       ...s.machines,
       label: 'dedicated machines',
@@ -71,10 +76,14 @@ export const ceuGgEn: CaseStudy = {
     diagram: {
       src: f.images.architecture,
       alt:
-        'System diagram of ceu.gg: users reach a cloud gateway through Cloudflare, a site-to-site VPN carries traffic to the ' +
-        'self-hosted router, Traefik fronts a Kubernetes cluster holding the servers, core-system and monitoring namespaces, ' +
-        'and the bare-metal machines underneath run the VMs, the database and S3 storage.',
-      caption: 'The whole platform on one page, from the bare metal up to the request path.',
+        'System diagram of ceu.gg in December 2026: web users come through Cloudflare and players connect directly to an ' +
+        'edge router, which forwards to the datacenter router. Java traffic goes to ceu-router and web traffic ' +
+        'to Traefik. Each server pod holds Minecraft plus Rust watchdog, realip and nethernet-proxy sidecars, next to an ' +
+        'fs-agent and node-local hot storage. Seed and archive jobs move worlds to MinIO cold storage, the database VM ' +
+        'holds PostgreSQL and SigNoz, and GitHub Actions, Docker Hub and Argo CD deploy it all.',
+      caption:
+        'The platform in December 2026, from the three machines that run the cluster up to two request paths: one for the ' +
+        'game, one for the web.',
     },
     layers: [
       {
@@ -83,6 +92,7 @@ export const ceuGgEn: CaseStudy = {
         items: [
           'Dedicated AMD Ryzen and Intel Xeon servers',
           `${s.figures.machinesRio} machines in Rio de Janeiro, ${s.figures.machinesBahia} in Bahia, one of them still a spare`,
+          'Three of them run Proxmox under the cluster: a Ryzen, a dual Xeon and a Xeon',
           'A cold-storage disk passed through to its VM',
           'Segmented network',
         ],
@@ -90,26 +100,35 @@ export const ceuGgEn: CaseStudy = {
       {
         ...f.layers.virtualization,
         title: 'Proxmox virtualization',
-        items: ['Control plane and workloads on separate VMs', 'A crash takes down its VM and nothing else'],
+        items: [
+          'Three k3s control-planes with etcd, spread across the hosts, so losing a control VM keeps quorum',
+          'Standard workers, plus a high-performance worker that takes only high-performance plans',
+          'PostgreSQL, SigNoz and MinIO cold storage on VMs outside the cluster, so a k3s upgrade never moves data',
+          'A crash takes down its VM and nothing else',
+        ],
       },
       {
         ...f.layers.orchestration,
         title: 'k3s cluster',
         items: [
-          '`core-system` - the panel and the API',
-          '`servers` - one pod per game server: app, watchdog, seeder, backup',
-          '`monitoring` - Prometheus and Grafana',
-          'Per-pod limits, automatic restarts, one deploy shape for everything',
+          '`painel` - the site, the panel, the API and the startup queue',
+          '`servers` - one pod per game server: Minecraft plus Rust sidecars (watchdog, realip, nethernet-proxy), an ' +
+            'fs-agent beside each volume, and seed and archive jobs',
+          'Hot storage on node-local LVM volumes through OpenEBS',
+          '`monitoring` - an OpenTelemetry collector for node and pod metrics',
+          'Images built by GitHub Actions, deployed by digest through Argo CD from a separate cluster',
+          'A beta environment on the same images, with its own database and feature flags',
         ],
       },
       {
         ...f.layers.edge,
         title: 'Edge and ingress',
         items: [
-          'Cloudflare for DNS and TLS',
-          'A site-to-site VPN from the cloud gateway to the self-hosted router',
-          'MikroTik routing into the cluster',
-          'Traefik with ACME DNS-01 certificates',
+          'Cloudflare for DNS and TLS on the site and the panel',
+          'A site-to-site VPN from a MikroTik CHR edge to a MikroTik CHR VM in the datacenter, which replaced an RB3011',
+          'Game traffic skips Cloudflare: Java goes to ceu-router on the default port, Bedrock and extra ports go straight ' +
+            'to the pod',
+          'Traefik with ACME DNS-01 certificates for HTTPS',
         ],
       },
     ],
@@ -137,23 +156,26 @@ export const ceuGgEn: CaseStudy = {
       {
         id: f.flowSteps.queue,
         actor: 'engine',
-        title: 'The first start goes through a queue',
+        title: 'Every start goes through a queue',
         detail:
-          'The entry carries a priority, paid before free, and a CronJob drains the queue every minute against current node ' +
-          'capacity.',
+          'Each request gets a tier - free, paid or high-performance - and paid goes before free. Every minute the queue ' +
+          'sums the CPU, memory and disk already reserved on each node and releases a start only if it fits. Otherwise ' +
+          'the panel shows "Waiting for resources".',
       },
       {
         id: f.flowSteps.seed,
         actor: 'cluster',
-        title: 'The seeder fills a fresh volume, then the pod comes up',
+        title: 'The world is restored to the node, then the pod comes up',
         detail:
-          'The world zip is pulled from MinIO into a new PVC, and the pod starts with its watchdog and backup sidecars.',
+          'If the volume is still on the node, the restore is skipped and the server boots in seconds. Otherwise a seed ' +
+          'job unpacks the world zip from MinIO onto a node-local volume. The pod starts with its Rust sidecars.',
       },
       {
         id: f.flowSteps.watch,
         actor: 'watchdog',
         title: 'Player count is polled over the Minecraft protocol',
-        detail: 'A sidecar in every pod asks the game server itself, then reports the number back to the API.',
+        detail:
+          'A Rust sidecar of about 1 MiB in every pod asks the game server itself, then reports the number back to the API.',
       },
       {
         id: f.flowSteps.idle,
@@ -161,7 +183,8 @@ export const ceuGgEn: CaseStudy = {
         title: 'An empty server gets stopped',
         detail:
           'After ten idle minutes on the free tier the server stops, and its volume sits on the node for another thirty ' +
-          'before the archive cron comes for it. The free tier works because most servers spend most of their time stopped.',
+          'before the archive cron comes for it. Paid plans keep their volume, so they come back faster. The free tier ' +
+          'works because most servers spend most of their time stopped.',
       },
       {
         id: f.flowSteps.archive,
@@ -189,11 +212,18 @@ export const ceuGgEn: CaseStudy = {
           'Answers come from a curated set of markdown files about the platform, searched by keyword with heading matches ' +
             'weighted higher. There are no embeddings and no vector database; the corpus is small enough to load whole, ' +
             'so the common question never reaches a search at all.',
+          'The search tolerates missing accents and pasted error messages, and the answer links the article it came ' +
+            'from. The release notes are part of the corpus, so Sky can say when a feature shipped or whether a bug is ' +
+            'already fixed, with a link to that version.',
+          'Sky knows which server, community or help article is open, so it does not ask again, and it confirms the ' +
+            'server with the person before acting on it.',
+          'The conversation survives a page reload, a failed reply offers to try again, and talking to a person is one ' +
+            'button away.',
           'Every Discord channel has a mode - answer everything, answer only when mentioned, or stay out. Ticket channels ' +
             'get a greeting, and Sky keeps quiet when the person talking is staff.',
           'The bot runs on exactly one replica at a time, elected through a Postgres advisory lock. Losing the lock ' +
             'disconnects the gateway and another replica takes over.',
-          'When it cannot solve something, `escalate_to_human` pings the team in that channel instead of letting the model ' +
+          'When it cannot solve something, the `escalate_to_human` tool pings the team in that channel instead of letting the model ' +
             'improvise an answer.',
         ],
       },
@@ -225,24 +255,23 @@ export const ceuGgEn: CaseStudy = {
         points: [
           'The model gets read-only tools and eight rounds. The prompt pushes it to ask for several files in one round, ' +
             'because rounds are the scarce thing.',
-          'It finishes by calling `submit_diagnosis`: a summary in plain Portuguese, findings marked `INFO`, `WARNING` or ' +
+          'It finishes by calling the `submit_diagnosis` tool: a summary in plain Portuguese, findings marked `INFO`, `WARNING` or ' +
             '`CRITICAL`, and proposed actions. If it never calls it, the run returns text and no actions.',
           'Every finding has to cite something it actually read - a log line, a config value, a filename. Without that it ' +
             'is a guess, and a guess sends the owner to change the wrong thing.',
-          'The quota belongs to the server, not to the account clicking. It comes from that server\'s hosting plan, and a ' +
+          "The quota belongs to the server, not to the account clicking. It comes from that server's hosting plan, and a " +
             'community with several admins would otherwise get a different limit depending on who asked.',
           'A limit of zero also means unavailable, which is how the feature gets switched on and off for the free tier ' +
             'from the admin panel without a deploy.',
           'A run that passes its cost ceiling stops and returns what it has. A partial report beats an open invoice.',
-          'Tool names are rewritten into plain language before the report is stored. One real report reached a customer ' +
-            'reading `get_server retornou: "Não encontrei esse recurso"`.',
+          'Tool names are rewritten into plain language before the report is stored.',
         ],
       },
     ],
   },
 
   engineering: {
-    intro: 'Four that took real work, plus a few smaller ones I keep coming back to.',
+    intro: 'Six that took real work, plus a few smaller ones I keep coming back to.',
     deepDives: [
       {
         ...f.deepDives.coldStorage,
@@ -260,10 +289,12 @@ export const ceuGgEn: CaseStudy = {
             'so it is atomic: a crashed upload leaves a stray `.tmp` and never touches the live zip.',
           'Reads resolve zip-first, which doubles as the migration story: loose objects under the prefix only exist as ' +
             'pre-migration leftovers.',
+          'A running world lives on node-local LVM through OpenEBS, because Minecraft is I/O-bound. The cost is that the ' +
+            'volume pins the server to its node, so restore, the file manager and SFTP all have to run there.',
         ],
         outcome:
-          `This is what lets ${s.figures.createdServers} created servers sit on ${s.figures.machines} machines. The ones ` +
-          'nobody is playing on hold no cluster capacity at all, and come back from a single zip when someone does.',
+          `This is what lets ${s.figures.createdServers} created servers sit on a three-machine cluster. The ` +
+          'ones nobody is playing on hold no cluster capacity at all, and come back from a single zip when someone does.',
       },
       {
         ...f.deepDives.scheduling,
@@ -279,6 +310,7 @@ export const ceuGgEn: CaseStudy = {
             'raises an ops alert.',
           'Standard nodes hold a hard 20% reserve for paid servers, and free servers never borrow it. Memory is reserved at ' +
             '100% because it is incompressible; CPU has a tunable request ratio because it is not.',
+          'The queue rules are pure functions, tested on their own. Each queue bug fix ships with a test that reproduces it.',
         ],
         outcome:
           'The guarantee holds by refusal, not by observation. A paid server finds its resources free because nothing else ' +
@@ -321,6 +353,51 @@ export const ceuGgEn: CaseStudy = {
           'A hostile filename can change what the model says. It cannot change what the system does - that is the whole ' +
           "point of keeping the authority outside the model's output.",
       },
+      {
+        ...f.deepDives.router,
+        title: "A port-less address and the player's real IP",
+        problem:
+          'Every Java server had its own port, found through a DNS SRV record. Launchers that ignore SRV made players type ' +
+          "the port, and the server saw a cluster node's address instead of the player's, so IP bans and protection " +
+          'plugins were blind.',
+        approach: [
+          'ceu-router, written in Rust, listens on the default Minecraft port on the host network. The first packet of a ' +
+            'Java connection carries the address the client typed, and that address names the server.',
+          "After that packet it only copies bytes. It dials the server's pod with a PROXY protocol v2 header carrying the " +
+            "player's IP, and a `realip` sidecar hands the connection to Minecraft with that IP as the source.",
+          'The backend owns the route table, and authentication stays with each server. The old per-server port still ' +
+            'works, so saved addresses do not break.',
+          'Bedrock takes another path. Since 1.26.50 it speaks NetherNet, one WebRTC connection per player, and a Rust ' +
+            '`nethernet-proxy` sidecar rewrites the addresses the server announces to the public one.',
+        ],
+        outcome:
+          'Any launcher reaches `name.minecraft.ceu.gg` with no port, and bans, connection logs and protection plugins see ' +
+          'the actual player. The price is under open questions: the router runs as a single instance.',
+      },
+      {
+        ...f.deepDives.rust,
+        title: 'Memory that repeats on every pod',
+        problem:
+          'Sidecars run once per server, so every megabyte one holds is multiplied by every pod on the node and comes out of ' +
+          'what the game servers get. The Node.js watchdog sat at 80 to 95 MiB idle, with nobody connected.',
+        approach: [
+          'The watchdog was rewritten in Rust and runs at about 1 MiB, over 80× less. With 70 servers up, that returns more ' +
+            'than 5 GiB to the nodes. The same image carries `realip`, `nethernet-proxy` and ceu-router.',
+          "The SFTP container gave way to fs-agent, a Rust binary beside each server's volume. A file operation used to " +
+            'open an SSH session and move files one at a time over the network. Now the backend makes one HTTP call and ' +
+            'fs-agent works on the disk.',
+          'Measured against the old path: listing a folder went from 976 ms to 3 ms, reading 100 KB from 1,028 ms to 3 ms, ' +
+            'writing 100 KB from 934 ms to 4 ms, and deleting a folder of 4,000 files from 26 s to 0.12 s.',
+          'Upload extraction, zip downloads and tar.gz backups run next to the volume, so a world never crosses the network ' +
+            "twice. Owners still get SFTP and FTP from fs-agent, confined to their server's folder.",
+          'The backend stays NestJS. Its heavy paths - world extraction, Bedrock addons, parallel-gzip backups to Google ' +
+            "Drive with resume - got a Rust version loaded through napi, kept as the fallback when a server's fs-agent " +
+            'does not answer.',
+        ],
+        outcome:
+          'The memory went back to the game servers, and the file manager went from about a second per operation to ' +
+          'answering at once: between 215× and 340× faster across the operations measured.',
+      },
     ],
     smallerFixes: [
       {
@@ -344,19 +421,21 @@ export const ceuGgEn: CaseStudy = {
           'Every client construction built a fresh `https.Agent`, so connections piled up in ESTABLISHED and were never ' +
           'reused. Memoising the agent fixed it.',
       },
+      {
+        id: f.smallerFixes.worldLocks,
+        title: 'A lock on everything that moves a world',
+        detail:
+          'Node migration, archiving, restore and volume deletion check whether the volume is in use before they act. ' +
+          'Each lock came out of a real failure, and each one has a test.',
+      },
     ],
   },
 
   observability: {
     intro:
-      'Prometheus and Grafana on the cluster, OpenTelemetry inside the services: traces, metrics and logs across eight ' +
-      'server-side instrumentations. Tracing is currently sampled off in production, because at this size it cost more CPU ' +
-      'than the traces were returning.',
-    screenshot: {
-      src: f.images.grafana,
-      alt: 'Grafana dashboard showing cluster CPU and memory utilisation, active pod counts and API gateway throughput.',
-      caption: 'Without metrics there is no mature technical decision-making, only opinions with a deploy button.',
-    },
+      'The backend and the Rust sidecars send logs, traces and metrics over OpenTelemetry to SigNoz, which runs on the ' +
+      'database VM. A collector inside the cluster gathers node and pod metrics. The sidecars write only to ' +
+      'OpenTelemetry, because pod output is what the panel console shows, and owners want the Minecraft log there.',
     covers: [
       'Cluster and per-workload CPU',
       'Node and pod memory',
@@ -364,6 +443,7 @@ export const ceuGgEn: CaseStudy = {
       'API gateway latency, error rate and throughput',
       'Per-server resource use and availability',
       'Node capacity snapshots, feeding the scheduler',
+      'Database, cluster and network health on the public status page',
     ],
   },
 
@@ -375,12 +455,13 @@ export const ceuGgEn: CaseStudy = {
       'No executable uploads. Plugins, mods and datapacks arrive through the integrated CurseForge and Modrinth catalogue.',
       'Everything goes through the panel and the API. There is no shell, and no path from a game server to the host filesystem.',
       'Containers run non-root, with CPU and memory limits per pod.',
+      "SFTP and FTP are served by each server's fs-agent and confined to that server's folder.",
       'Permissions are ABAC throughout: a matrix the frontend reads from the API, never a hardcoded role check.',
     ],
   },
 
   incidents: {
-    intro: 'Two changed how the platform is run.',
+    intro: 'Three changed how the platform is run.',
     items: [
       {
         id: f.incidents.coldStorageDetach,
@@ -394,11 +475,19 @@ export const ceuGgEn: CaseStudy = {
         impact: 'IPv4 access was lost for close to a full day.',
         lesson: 'Access now runs over independent routes, so losing one no longer takes the platform down.',
       },
+      {
+        id: f.incidents.diskFull,
+        title: 'The disks filled up, more than once',
+        impact: "Both the nodes' local disks and cold storage ran out of space several times this year.",
+        lesson:
+          'Disk is the first resource to run out. The queue now checks disk before releasing a start, and the archive job ' +
+          'pauses after several failures in a row.',
+      },
     ],
     openQuestions: [
-      'Scheduling places servers by availability. There is no regional strategy yet - fine at this size, and it will not ' +
-        'stay fine.',
-      'Monitoring says network and memory become the first limiters as the platform grows, ahead of CPU.',
+      'The edge router forwards to one address, so ceu-router runs as a single instance pinned to a control-plane. ' +
+        'Kubernetes restarts a crashed process in seconds, but if that node goes down, game traffic goes with it.',
+      'There is no regional strategy yet - fine at this size, and it will not stay fine.',
     ],
   },
 
@@ -435,6 +524,20 @@ export const ceuGgEn: CaseStudy = {
       description:
         'The largest change since beta. Per-server plans with genuinely reserved CPU, RAM and disk; exclusive ' +
         "high-performance node pools bounded by real hardware; a guided creation flow; and Sky's read-only diagnostic mode.",
+    },
+    {
+      ...milestones.v22,
+      title: 'Bedrock on NetherNet',
+      description:
+        'Minecraft Bedrock moved to NetherNet, and a Rust sidecar kept the same address and port working. Java servers ' +
+        'with Geyser got their own Bedrock port for crossplay.',
+    },
+    {
+      ...milestones.v219,
+      title: 'A router and a file agent, both in Rust',
+      description:
+        "Java addresses with no port and the player's real IP through ceu-router, then fs-agent in place of the SFTP " +
+        'container: FTP access and a file manager that answers at once.',
     },
   ],
 

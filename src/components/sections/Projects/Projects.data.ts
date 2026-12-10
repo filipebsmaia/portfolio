@@ -40,7 +40,7 @@ export const projects: readonly ProjectRecord[] = [
     id: 'ceu-gg',
     name: 'ceu.gg',
     inProduction: true,
-    technologies: ['TypeScript', 'NestJS', 'Next.js', 'Kubernetes', 'Proxmox', 'PostgreSQL', 'Kafka', 'MinIO'],
+    technologies: ['TypeScript', 'Rust', 'NestJS', 'Next.js', 'Kubernetes', 'Proxmox', 'PostgreSQL', 'Kafka', 'MinIO'],
     demoUrl: 'https://www.ceu.gg',
     caseStudySlug: 'ceu-gg',
     language: 'TypeScript',

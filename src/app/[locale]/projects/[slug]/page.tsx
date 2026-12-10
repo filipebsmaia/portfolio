@@ -275,18 +275,6 @@ export default async function CaseStudyPage({ params }: PageProps) {
           <div className={styles.subBlock}>
             <p className={styles.subTitle}>{copy.observabilityLabel}</p>
             <p className={styles.prose}>{study.observability.intro}</p>
-            <figure className={styles.figure}>
-              <div className={styles.figureFrame}>
-                <Image
-                  src={study.observability.screenshot.src}
-                  alt={study.observability.screenshot.alt}
-                  sizes="(min-width: 1024px) 900px, 100vw"
-                  placeholder="blur"
-                  className={styles.image}
-                />
-              </div>
-              <figcaption className={styles.caption}>{study.observability.screenshot.caption}</figcaption>
-            </figure>
             <div className={styles.subBlock}>
               <BulletPanel items={study.observability.covers} />
             </div>

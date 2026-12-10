@@ -1,5 +1,4 @@
 import architectureDiagram from '@/assets/projects/ceu-gg/architecture.webp';
-import grafanaDashboard from '@/assets/projects/ceu-gg/grafana.webp';
 import type { Locale } from '@/i18n/config';
 
 /**
@@ -18,9 +17,8 @@ export const ceuGgFacts = {
   },
 
   images: {
-    /** Predates the current fleet: it draws three machines, and there are five. */
+    /** December 2026, from the blog post. It draws the three machines that run the cluster, not the full fleet of five. */
     architecture: architectureDiagram,
-    grafana: grafanaDashboard,
   },
 
   seoKeywords: [
@@ -39,6 +37,9 @@ export const ceuGgFacts = {
     'AI agent',
     'tool calling',
     'LLM',
+    'Rust',
+    'PROXY protocol',
+    'SigNoz',
   ],
 
   /**
@@ -47,15 +48,16 @@ export const ceuGgFacts = {
    * does the formatting so neither locale hardcodes a rendered number.
    */
   stats: {
-    accounts: { id: 'accounts', icon: 'Users', value: 12_900, style: 'atLeast' },
-    servers: { id: 'servers', icon: 'Server', value: 14_700, style: 'atLeast' },
+    accounts: { id: 'accounts', icon: 'Users', value: 24_000, style: 'atLeast' },
+    servers: { id: 'servers', icon: 'Server', value: 27_000, style: 'atLeast' },
     machines: { id: 'machines', icon: 'HardDrive', value: 5, style: 'exact' },
     loc: { id: 'loc', icon: 'Code2', value: 160_000, style: 'approx' },
   },
 
   /** Figures quoted inside prose. Here for the same reason `stats` is. */
   figures: {
-    communities: 14_600,
+    communities: 24_000,
+    bedrockServers: 4_800,
     peakServers: 70,
     machinesRio: 3,
     machinesBahia: 2,
@@ -66,7 +68,7 @@ export const ceuGgFacts = {
   },
 
   /** The month the stats above were read from the ceu.gg metrics API. */
-  statsAsOf: { month: 8, year: 2026 },
+  statsAsOf: { month: 12, year: 2026 },
 
   layers: {
     physical: { id: 'physical', label: '01' },
@@ -100,17 +102,21 @@ export const ceuGgFacts = {
     scheduling: { id: 'scheduling', fileName: 'scheduling.md' },
     skyTools: { id: 'sky-tools', fileName: 'sky-tools.md' },
     skyDiagnostics: { id: 'sky-diagnostics', fileName: 'sky-diagnostics.md' },
+    router: { id: 'ceu-router', fileName: 'ceu-router.md' },
+    rust: { id: 'rust-sidecars', fileName: 'rust-sidecars.md' },
   },
 
   smallerFixes: {
     heapCeiling: 'heap-ceiling',
     threadpool: 'threadpool',
     agentLeak: 'agent-leak',
+    worldLocks: 'world-locks',
   },
 
   incidents: {
     coldStorageDetach: 'cold-storage-detach',
     ipv4Outage: 'ipv4-outage',
+    diskFull: 'disk-full',
   },
 
   /**
@@ -123,7 +129,9 @@ export const ceuGgFacts = {
     v018: { version: 'v0.1.8 - v0.2.2', month: 2, year: 2026 },
     v100: { version: 'v1.0.0', month: 4, year: 2026 },
     v15: { version: 'v1.5 - v1.6', month: 7, year: 2026 },
-    v200: { version: 'v2.0.0', month: 8, year: 2026, current: true },
+    v200: { version: 'v2.0.0', month: 8, year: 2026 },
+    v22: { version: 'v2.2 - v2.3', month: 10, year: 2026 },
+    v219: { version: 'v2.19 - v2.20', month: 12, year: 2026, current: true },
   },
 
   /**
@@ -132,11 +140,23 @@ export const ceuGgFacts = {
    */
   stack: {
     frontend: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'Radix'],
-    backend: ['NestJS 11', 'TypeScript', 'DDD', 'CQRS', 'Domain events', 'ABAC', 'Jest'],
-    data: ['PostgreSQL 16', 'Prisma', 'Kafka', 'MinIO', 'Google Cloud Storage', 'SFTP'],
+    backend: ['NestJS 11', 'TypeScript', 'Rust (napi)', 'DDD', 'CQRS', 'Domain events', 'ABAC', 'Jest'],
+    data: ['PostgreSQL 16', 'Prisma', 'Kafka', 'MinIO', 'Google Cloud Storage', 'SFTP / FTP (fs-agent)'],
     ai: ['OpenAI', 'Tool calling', 'Server-Sent Events', 'Token and cost accounting'],
-    infrastructure: ['Kubernetes (k3s)', 'Proxmox', 'Helm', 'Traefik', 'OpenEBS LVM', 'MikroTik', 'Cloudflare', 'Docker'],
-    observability: ['Prometheus', 'Grafana', 'SigNoz', 'OpenTelemetry', 'pino'],
+    infrastructure: [
+      'Kubernetes (k3s)',
+      'Proxmox',
+      'Rust sidecars',
+      'Helm',
+      'Argo CD',
+      'GitHub Actions',
+      'Traefik',
+      'OpenEBS LVM',
+      'MikroTik',
+      'Cloudflare',
+      'Docker',
+    ],
+    observability: ['SigNoz', 'OpenTelemetry', 'OpenTelemetry Collector', 'pino'],
     integrations: ['Stripe', 'PIX (Efí)', 'Discord.js', 'Resend', 'Google Drive', 'CurseForge', 'Modrinth'],
   },
 } as const;
@@ -185,6 +205,7 @@ export function statsFor(locale: Locale) {
       createdServers: render(ceuGgFacts.stats.servers.value, 'atLeast'),
       machines: render(ceuGgFacts.stats.machines.value),
       communities: render(figures.communities, 'atLeast'),
+      bedrockServers: render(figures.bedrockServers, 'approx'),
       peakServers: render(figures.peakServers),
       machinesRio: render(figures.machinesRio),
       machinesBahia: render(figures.machinesBahia),
@@ -230,5 +251,7 @@ export function milestonesFor(months: MonthNames) {
     v100: format(ceuGgFacts.milestones.v100),
     v15: format(ceuGgFacts.milestones.v15),
     v200: format(ceuGgFacts.milestones.v200),
+    v22: format(ceuGgFacts.milestones.v22),
+    v219: format(ceuGgFacts.milestones.v219),
   };
 }
